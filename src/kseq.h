@@ -86,10 +86,10 @@
 	} \
 	static inline int ks_getuntil(kstream_t *ks, int delimiter, kstring_t *str, int *dret) \
 	{ return ks_getuntil2(ks, delimiter, str, dret, 0); } \
-	static inline int ks_seek(kstream_t *ks, long int offset, int whence) \
+	static inline klib_unused int ks_seek(kstream_t *ks, long int offset, int whence) \
 	{ \
 		ks_rewind(ks); \
-		__seek(ks->f, offset, whence); \
+		return (int)__seek(ks->f, offset, whence); \
 	}
 
 #ifndef KSTRING_T

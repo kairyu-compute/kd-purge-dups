@@ -19,9 +19,10 @@
 #include <zlib.h>
 #include <stdio.h>
 #include <stdint.h>
+#include "kd_gzio.h"
 #include "kseq.h"
 
-KSEQ_INIT(gzFile, gzread, gzseek)
+KSEQ_INIT(kd_gz_t*, kd_gzread, kd_gzseek)
 
 int split(char *name, char *seq, uint32_t l)
 {
@@ -42,16 +43,16 @@ int split(char *name, char *seq, uint32_t l)
 
 int split_fa(char *fn, int split_by_n)
 {
-	gzFile fp;
+	kd_gz_t *fp;
 	kseq_t *seq;
-	fp = strcmp(fn, "-") == 0 ? gzdopen(fileno(stdin), "r") : gzopen(fn, "r");
+	fp = strcmp(fn, "-") == 0 ? kd_gzdopen(fileno(stdin), "r") : kd_gzopen(fn, "r");
 	if (!fp) return 1;
 	seq = kseq_init(fp);
 	while (kseq_read(seq) >= 0) 
-		split_by_n ? split(seq->name.s, seq->seq.s, seq->seq.l) : fprintf(stdout, ">%s:%u-%u\n%s\n", seq->name.s, 1, seq->seq.l, seq->seq.s); // notice if larger than 4G error
+		split_by_n ? split(seq->name.s, seq->seq.s, seq->seq.l) : fprintf(stdout, ">%s:%u-%zu\n%s\n", seq->name.s, 1u, seq->seq.l, seq->seq.s); // notice if larger than 4G error
  	//add some basic statistics maybe 		
 	kseq_destroy(seq);
-	gzclose(fp);
+	kd_gzclose(fp);
 	return 0;
 }
 

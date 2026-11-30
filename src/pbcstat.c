@@ -96,7 +96,6 @@ int aa_pb(char *paf_fn[], int n_paf, int min_cov, int max_cov, int min_mq, uint3
 #endif
 	/*sel_sup_reg(ca, min_cov_rat, min_cov, max_cov_rat, max_cov, ctgs);*/
 	char *type = "PB";
-	char *desc = "pacbio data";
 
 	print_coverage_stat(ca, max_cov, ctgs, type, out_dir);
 #ifdef DEBUG

@@ -1,0 +1,89 @@
+name: kd-purge-dups CI
+
+on:
+  push:
+    branches:
+      - main
+      - "release/**"
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-verify:
+    name: ${{ matrix.arch_label }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch_label: macos-arm64
+          - os: ubuntu-24.04-arm
+            arch_label: linux-arm64
+          - os: ubuntu-24.04
+            arch_label: linux-x86_64
+
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install libdeflate pkg-config minimap2
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y build-essential zlib1g-dev libdeflate-dev pkg-config python3 minimap2
+
+      - name: Build stock purge_dups v1.2.6 baseline
+        run: |
+          git worktree add --detach /tmp/stock-purge-dups e2a94b67a5f363088486d31686fbed8ac602530a
+          make -C /tmp/stock-purge-dups/src -j4
+
+      - name: Build kd-purge-dups with libdeflate and verify portable flags + zero warnings
+        run: |
+          make clean
+          make -j4 HAVE_LIBDEFLATE=1 | tee build.log
+          if grep -E "march=native|mcpu=native" build.log; then
+            echo "ERROR: non-portable native CPU flag detected"
+            exit 1
+          fi
+          chmod +x ./kd-purge-dups
+          cp ./kd-purge-dups ./bin/kd-purge-dups
+          ./bin/kd-purge-dups --version
+          ./bin/kd-purge-dups --doctor
+
+      - name: Verify libdeflate linkage (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          otool -L ./bin/pbcstat ./bin/purge_dups ./bin/split_fa ./bin/get_seqs ./bin/ngscstat
+          otool -L ./bin/pbcstat | grep -i libdeflate
+
+      - name: Verify libdeflate linkage (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          ldd ./bin/pbcstat
+          ldd ./bin/pbcstat | grep -i libdeflate
+
+      - name: Run full end-to-end differential parity suite (libdeflate)
+        run: |
+          python3 tests/ci_kd_purge_dups_parity.py \
+            --stock-dir /tmp/stock-purge-dups/bin \
+            --kd-dir ./bin
+
+      - name: Verify pure zlib fallback build (HAVE_LIBDEFLATE=0)
+        run: |
+          make clean
+          make -j4 HAVE_LIBDEFLATE=0
+          cp ./kd-purge-dups ./bin/kd-purge-dups
+          ./bin/kd-purge-dups --doctor
+          python3 tests/ci_kd_purge_dups_parity.py \
+            --stock-dir /tmp/stock-purge-dups/bin \
+            --kd-dir ./bin

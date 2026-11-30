@@ -1,0 +1,14 @@
+*.o
+*.a
+*.dSYM
+*.log
+__pycache__/
+*.pyc
+bin/
+build.log
+src/calcuts
+src/purge_dups
+src/pbcstat
+src/split_fa
+src/get_seqs
+src/ngscstat

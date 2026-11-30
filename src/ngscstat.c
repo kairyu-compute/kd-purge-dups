@@ -84,8 +84,6 @@ int chl_col_ctgs(char *bam_fn, sdict_t *ctgs)
 	for ( i = 0; i < h->n_targets; ++i) {
 		char *name = h->target_name[i];
 		uint32_t len = h->target_len[i];
-		uint32_t lenl, lenr;
-		lenl = lenr = len >> 1;
 		sd_put(ctgs, name, len, 0);
 	}
 	bam_destroy1(b);
@@ -235,7 +233,6 @@ int ngscstat(char *bam_fn[], int n_bam, int min_mq, uint32_t max_is, int max_cov
 	fprintf(stderr, "[M::%s] selecting supported regions\n", __func__);
 #endif
 	char *type = "TX";
-	char *desc = "10x data";
 
 	print_coverage_stat(ca, max_cov, ctgs, type, out_dir);
 	print_base_coverage(ca, ctgs, type, out_dir);

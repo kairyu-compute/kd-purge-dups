@@ -1,3 +1,21 @@
+# kd-purge-dups (BasenjiPurge)
+
+`kd-purge-dups` (`0.1.0rc1`) is Kairyu-DNA's MIT-licensed Apple Silicon ARM64 and RAM-aware derivative of upstream `dfguan/purge_dups` `v1.2.6` (pinned commit `e2a94b67a5f363088486d31686fbed8ac602530a`).
+
+Key improvements over upstream `purge_dups v1.2.6` (preserving 0-diff parity across `split_fa`, `pbcstat`, `calcuts`, `purge_dups`, `get_seqs`, and `ngscstat`):
+
+- Compiled all 6 native C tools with `-O3 -Wall` (replacing upstream's unoptimized `-g -Wall -D DEBUG #-O2` build) and resolved macOS ARM64 compiler warnings and bugs (`PRIu64`/`SCNu64` format mismatches, missing `ks_seek` return value in `kseq.h`, signed 1-bit bitfields, `total_coverage` leak in `asset.c`, and empty-BED uninitialized `rid`/leak in `get_seqs.c`).
+- Optional `libdeflate` BGZF and gzip I/O (`src/kd_gzio.{h,c}`) for `paf`, `cov`, `split_fa`, `get_seqs`, and `bamlite` with automatic `zlib` fallback (`HAVE_LIBDEFLATE=0` or `KD_PURGE_DUPS_FORCE_ZLIB=1`).
+- Zero-dependency `kd-purge-dups` CLI wrapper (`--version`, `--doctor`, `--memory-budget <SIZE|auto>`, automatic `kd-minimap2` / `minimap2` dispatch, local end-to-end `run` pipeline, and direct native tool pass-through).
+
+```sh
+make -j4
+./kd-purge-dups --doctor
+./kd-purge-dups run --assembly draft.fa --reads hifi.fq.gz --out-dir purged_out --memory-budget 4G -t 4
+```
+
+---
+
 # Purge_Dups 
 
 purge haplotigs and overlaps in an assembly based on read depth

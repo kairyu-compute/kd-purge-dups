@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include "asset.h"
 
 #include "ksort.h"
@@ -281,7 +282,7 @@ void print_coverage_stat(cov_ary_t *ca, int max_cov, sdict_t* ctgs, char *tp, ch
 		}
 	}
 	for ( i = 0; i <= max_cov; ++i) 
-		fprintf(fp, "%d\t%lu\n", i, freq[i]);
+		fprintf(fp, "%d\t%" PRIu64 "\n", i, freq[i]);
 	fclose(fp);	
 	/*fprintf(stderr, "releasing frequency vector\n");*/
 	free(freq);
@@ -303,11 +304,9 @@ void print_coverage_wig(cov_ary_t *ca, sdict_t* ctgs, char *tp, uint32_t ws, cha
 
 	int i, j;
 	uint64_t *total_coverage = NULL;
-	uint32_t n, m;
-	n = m = 0;
+	uint32_t m = 0;
 	for ( i = 0; i < ctgs->n_seq; ++i) {
 		if (ca[i].n) {
-			n = 0;
 			uint32_t tot_cov_cnt = (ctgs->seq[i].len + ws - 1)/ws;	
 			/*fprintf(stderr, "%s\t%d\t%d\n", ctgs->seq[i].name, ca[i].intv[ca[i].n-1].e, m);*/
 			if (tot_cov_cnt > m) {
@@ -334,17 +333,18 @@ void print_coverage_wig(cov_ary_t *ca, sdict_t* ctgs, char *tp, uint32_t ws, cha
 			if (tot_cov_cnt > 2) {
 				fprintf(fp, "fixedStep chrom=%s start=1 step=%d span=%d\n", ctgs->seq[i].name, ws, ws);
 				uint32_t z;
-				for (z = 0; z < tot_cov_cnt - 2; ++z) fprintf(fp, "%u\n", total_coverage[z]/ws);
+				for (z = 0; z < tot_cov_cnt - 2; ++z) fprintf(fp, "%" PRIu64 "\n", total_coverage[z]/ws);
 				uint32_t lastnbases = ctgs->seq[i].len - (tot_cov_cnt - 2) * ws;
 				fprintf(fp, "variableStep chrom=%s span=%d\n", ctgs->seq[i].name, lastnbases);
-				fprintf(fp, "%u %u\n", (tot_cov_cnt - 2) * ws + 1, (total_coverage[z] + total_coverage[z+1]) /lastnbases);
+				fprintf(fp, "%u %" PRIu64 "\n", (tot_cov_cnt - 2) * ws + 1, (total_coverage[z] + total_coverage[z+1]) /lastnbases);
 			} else {
 				uint32_t lastnbases = ctgs->seq[i].len;
 				fprintf(fp, "variableStep chrom=%s span=%d\n", ctgs->seq[i].name, lastnbases);
-				fprintf(fp, "%u %u\n", 1, total_coverage[0] /lastnbases);
+				fprintf(fp, "%u %" PRIu64 "\n", 1, total_coverage[0] /lastnbases);
 			} 
 		}
 	}
+	free(total_coverage);
 	fclose(fp);	
 	free(wigname);	
 }

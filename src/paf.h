@@ -21,7 +21,8 @@ typedef struct {
 	const char *qn, *tn; // these point to the input string; NOT allocated
 	uint32_t ql, qs, qe, tl, ts, te;
 	uint32_t ml:31, rev:1, bl;
-	int mq:31, isprim:1;
+	int mq:31;
+	uint32_t isprim:1;
 } paf_rec_t;
 
 #ifdef __cplusplus

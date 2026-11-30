@@ -104,7 +104,7 @@ int print_hits(eg_hit_t *rht, size_t s, size_t e, sdict_t *sn, char *tag)
 {
 	size_t i;
 	/*fprintf(stderr, "Order: QID\tQLEN\tQS\tQE\tTID\tTLEN\tTS\tTE\n");*/
-	fprintf(stderr, "%u hits\n", e - s);
+	fprintf(stderr, "%zu hits\n", e - s);
 	for (i = s; i < e; ++i) { 
 		/*if (!rht[i].del) fprintf(stdout, "%u: %s\t%u\t%u\t%u\t%c\t%s\t%u\t%u\t%u\t%d\t%d\n", i, tn->seq[rht[i].qns >> 32].name, rht[i].ql, (uint32_t)rht[i].qns, rht[i].qe, rht[i].rev?'-':'+', tn->seq[rht[i].tns>>32].name, rht[i].tl, (uint32_t) rht[i].tns , rht[i].te, rht[i].tail, rht[i].con);*/
 		if (!rht[i].del) fprintf(stderr, "%s: %s\t%u\t%u\t%u\t%u\t%u\t%c\t%s\t%u\t%u\t%u\t%u\t%u\t%d\t%d\n",tag, sn->seq[rht[i].qns >> 32].name, rht[i].qtg, rht[i].ql, (uint32_t)rht[i].qns, rht[i].qe, rht[i].qcov, rht[i].rev?'-':'+', sn->seq[rht[i].tns>>32].name, rht[i].ttg, rht[i].tl, (uint32_t) rht[i].tns , rht[i].te, rht[i].tcov, rht[i].bl, rht[i].ml);
@@ -447,14 +447,13 @@ int merge_seg_core2(eg_hit_t *rht, size_t s, size_t e, int gs, sdict_t *sn)
 int merge_seg_core(eg_hit_t *rht, size_t s, size_t e, uint32_t max_gs, sdict_t *sn)
 {
 	size_t i, j;
-	uint32_t rtn;
 	/*print_hits(rht, s,e, sn, "merge_core");*/
 	for ( i = j = s; i <= e; ++i) {
 		if (i == e || (rht[j].tns >> 32) != (rht[i].tns >> 32)) {
 			/*fprintf(stdout, "index %d\t%d\n", j, i);*/
 
 			/*print_hits(rht, j,i, tn);*/
-			rtn = merge_seg_core2(rht, j, i, max_gs, sn);
+			(void)merge_seg_core2(rht, j, i, max_gs, sn);
 			/*if (~rtn) print_hit(rht+rtn, tn);*/
 			j = i;	
 		} 
@@ -495,7 +494,6 @@ int get_bm_mm_core2(eg_hit_t *rht, size_t s, size_t e, sdict_t *sn, int *bmf, in
 int get_bm_mm_core(eg_hit_t *rht, size_t s, size_t e, sdict_t *sn, int *sid, int *bm, int *mm)
 {
 	size_t i, j;
-	uint32_t rtn;
 	/*print_hits(rht, s,e, sn, "merge_core");*/
 	int tmp_sid[2] = {-1, -1}, tmp_bm[2] = {-1, -1}, tmp_mm[2] = {-1, -1};
 	int _bm, _mm;
@@ -503,7 +501,7 @@ int get_bm_mm_core(eg_hit_t *rht, size_t s, size_t e, sdict_t *sn, int *sid, int
 		if (i == e || (rht[j].tns >> 32) != (rht[i].tns >> 32)) {
 			/*fprintf(stderr, "GETBM: %s\t%s\tis %s deleted\n", sn->seq[rht[j].qns >> 32].name, sn->seq[rht[j].tns>>32].name, sn->seq[rht[j].tns >> 32].del && sn->seq[rht[j].tns >> 32].del2 ? " ":" not");*/
 			if (!sn->seq[rht[j].tns >> 32].del && !sn->seq[rht[j].tns >> 32].del2) {
-				rtn = get_bm_mm_core2(rht, j, i, sn, &_bm, &_mm);
+				(void)get_bm_mm_core2(rht, j, i, sn, &_bm, &_mm);
 				if (_bm > tmp_bm[0])  tmp_bm[1] = tmp_bm[0], tmp_mm[1] = tmp_mm[0], tmp_sid[1] = tmp_sid[0], tmp_bm[0] = _bm, tmp_mm[0] = _mm,tmp_sid[0]= (rht[j].tns >> 32);
 				else if (_bm > tmp_bm[1]) tmp_bm[1] = _bm, tmp_mm[1] = _mm, tmp_sid[1]= (rht[j].tns >> 32);	
 			} 
@@ -674,13 +672,10 @@ int flt_hits2(eg_hit_t *rht, size_t n_rht)
 int is_cont(eg_hit_t *p, eg_hit_t *q) 
 {
 	uint32_t max_ts = max((uint32_t) p->tns, (uint32_t)q->tns);
-	uint32_t min_te = min(p->te, q->te);
-	uint32_t p_qs, p_qe, q_qs, q_qe;
+	uint32_t p_qs, q_qs;
 	int32_t p_ext5, p_ext3, q_ext5, q_ext3;
 	p_qs = (uint32_t) p->qns + max_ts - (uint32_t) p->tns;
-	p_qe = p->qe + min_te - p->te;
 	q_qs = (uint32_t) q->qns + max_ts - (uint32_t) q->tns;
-	q_qe = q->qe + min_te - q->te;
 	if (p->rev) 
 		p_ext5 = p->ql - p->qe, p_ext3 = p_qs;
 	else
@@ -954,6 +949,7 @@ int classify_seq(cov_ary_t *ca, sdict_t *sn, sdict_t *osn, uint32_t* cutoffs, fl
 		sd_seq_t * cur_seq = &sn->seq[i];
 		uint32_t hap_n, dip_n, high_n, low_n; 
 		hap_n = dip_n = high_n = low_n = 0;
+		(void)hap_n;
 
 		char *name = cur_seq->name;
 		parse_name(name, strlen(name), &nt);	
@@ -1010,6 +1006,7 @@ int cal_cov_4reg(eg_hit_t *rht, size_t n_rht, cov_ary_t *ca, sdict_t *sn, sdict_
 		print_hit(rht+i, sn);
 		uint32_t hap_n, dip_n, high_n, low_n; 
 		hap_n = dip_n = high_n = low_n = 0;
+		(void)hap_n;
 		char *name = sn->seq[rht[i].qns >> 32].name;
 		parse_name(name, strlen(name), &nt);	
 		uint32_t s1s = nt.s + (uint32_t)rht[i].qns - 1;

@@ -20,11 +20,12 @@
 #include <stdio.h>
 #include <string.h>
 #include "cov.h"
+#include "kd_gzio.h"
 #include "kseq.h"
 #include "asset.h"
 #include "sdict.h"
 
-KSTREAM_INIT(gzFile, gzread, gzseek, 0x10000);
+KSTREAM_INIT(kd_gz_t*, kd_gzread, kd_gzseek, 0x10000);
 
 typedef struct {
 	char *seqn;
@@ -68,8 +69,8 @@ void *read_covs(char *fn, void *sn)
 {
 	sdict_t *osn = (sdict_t *)sn;
 	kstream_t *ks;
-	gzFile fp;
-	fp = fn && strcmp(fn, "-")? gzopen(fn, "r") : gzdopen(fileno(stdin), "r");
+	kd_gz_t *fp;
+	fp = fn && strcmp(fn, "-")? kd_gzopen(fn, "r") : kd_gzdopen(fileno(stdin), "r");
 	ks = ks_init(fp);
 	kstring_t buf = {0, 0, 0};	
 	cov_ary_t *ca = calloc(16, sizeof(cov_ary_t));
@@ -98,7 +99,7 @@ void *read_covs(char *fn, void *sn)
 			cov_ary_push(cur, cv.s, cv.e, cv.coverage);
 		}
 	}
-	gzclose(fp);
+	kd_gzclose(fp);
 	free(buf.s);
 	ks_destroy(ks);
 	return ca;

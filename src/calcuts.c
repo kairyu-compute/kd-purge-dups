@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include <string.h>
 #include <math.h>
 #include <zlib.h>
@@ -42,7 +43,10 @@ typedef struct {
 } opt_t;
 
 typedef struct {
-	int idx_s:31, ispeak:1, idx_e: 31, del:1;
+	int idx_s:31;
+	uint32_t ispeak:1;
+	int idx_e:31;
+	uint32_t del:1;
 	uint32_t cnt;	
 } locopt_t;
 float norm_cdf(int x, float p, int n) {
@@ -60,7 +64,7 @@ uint32_t *read_counts(const char *fn)
 	int idx;
 	uint64_t cnt, mcnt;
     mcnt = 0;
-	while (EOF != fscanf(fp, "%d\t%lu\n", &idx, &cnt)) {
+	while (EOF != fscanf(fp, "%d\t%" SCNu64 "\n", &idx, &cnt)) {
 		depth2cnt[idx] = cnt;
         if (cnt > mcnt)
             mcnt = cnt;
@@ -191,16 +195,15 @@ int gaussion_est(uint32_t *depth2cnt, int s, int e, double *mu, double *delta)
 int get_gaussion(uint32_t *depth2cnt, uint32_t max_idx, uint32_t max_cnt) 
 {
 	int i;	
-	for ( i = 0; i <= MAX_DEPTH && (float)depth2cnt[i]/max_cnt < .2; ++i); 
-		int s = i;
-		for ( ; i <= MAX_DEPTH && (float)depth2cnt[i]/max_cnt >= .2; ++i); 
-		int e = i;	
-		double mu, delta;
-		double tot_cnt = 0;
-		/*s = 3;*/
-		/*e = MAX_DEPTH + 2;*/
-		gaussion_est(depth2cnt, s, e, &mu, &delta);
-		fprintf(stderr, "%u \t %lf\t %lf\t %lf\t %lf\n", i, mu, delta, mu - 3 * sqrt(delta), mu + 3 * sqrt(delta));	
+	for ( i = 0; i <= MAX_DEPTH && (float)depth2cnt[i]/max_cnt < .2; ++i) { }
+	int s = i;
+	for ( ; i <= MAX_DEPTH && (float)depth2cnt[i]/max_cnt >= .2; ++i) { }
+	int e = i;	
+	double mu, delta;
+	/*s = 3;*/
+	/*e = MAX_DEPTH + 2;*/
+	gaussion_est(depth2cnt, s, e, &mu, &delta);
+	fprintf(stderr, "%u \t %lf\t %lf\t %lf\t %lf\n", i, mu, delta, mu - 3 * sqrt(delta), mu + 3 * sqrt(delta));	
 	return 0;	
 }
 
@@ -212,7 +215,7 @@ int calcuts(uint32_t *depth2cnt, int *cutoffs, int min_mc, float min_frac, int f
 	/*get_gaussion(depth2cnt, max_idx, max_cnt);	*/
 	/*uint32_t all_len = 0;	*/
 	/*float *acc_cnt = malloc(sizeof(float) * (MAX_DEPTH));*/
-	int i, j;
+	int i;
 	/*for ( i = 1; i <= MAX_DEPTH; ++i) {*/
 		/*all_len += depth2cnt[i];	*/
 	/*}*/
@@ -288,12 +291,12 @@ int calcuts(uint32_t *depth2cnt, int *cutoffs, int min_mc, float min_frac, int f
 		/*int mean = get_mean(depth2cnt);*/
 		/*fprintf(stderr, "%d\n", mean);*/
 		//merge near values	
-		int i, j, del = 0;
+		int i, j;
 		for (i = 0, j = 1; j < locopts.n; ++j) {
 			/*if (locopts.a[j].idx_s < locopts.a[i].idx_e + 3 && (float)locopts.a[j].cnt/locopts.a[i].cnt >0.95) {*/
 			if (locopts.a[j].idx_s <= locopts.a[i].idx_e + 3) { // or better to compare their freqs? 
-			if (locopts.a[j].cnt > locopts.a[i].cnt) 
-				locopts.a[i].cnt = locopts.a[j].cnt; 
+				if (locopts.a[j].cnt > locopts.a[i].cnt) 
+					locopts.a[i].cnt = locopts.a[j].cnt; 
 				locopts.a[i].idx_e = locopts.a[j].idx_s;	
 				locopts.a[j].del = 1;
 			} else 

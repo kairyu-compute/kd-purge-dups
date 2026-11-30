@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <zlib.h>
+#include "kd_gzio.h"
 
 #ifdef USE_MALLOC_WRAPPERS
 #  include "malloc_wrap.h"
@@ -10,18 +11,18 @@
 
 #define USE_VERBOSE_ZLIB_WRAPPERS
 
-typedef gzFile bamFile;
+typedef kd_gz_t* bamFile;
 #ifdef USE_VERBOSE_ZLIB_WRAPPERS
 /* These print error messages on failure */
 #  define bam_open(fn, mode)      bamlite_gzopen(fn, mode)
-#  define bam_dopen(fd, mode)     gzdopen(fd, mode)
+#  define bam_dopen(fd, mode)     kd_gzdopen(fd, mode)
 #  define bam_close(fp)           bamlite_gzclose(fp)
 #  define bam_read(fp, buf, size) bamlite_gzread(fp, buf, size)
 #else
-#  define bam_open(fn, mode)      gzopen(fn, mode)
-#  define bam_dopen(fd, mode)     gzdopen(fd, mode)
-#  define bam_close(fp)           gzclose(fp)
-#  define bam_read(fp, buf, size) gzread(fp, buf, size)
+#  define bam_open(fn, mode)      kd_gzopen(fn, mode)
+#  define bam_dopen(fd, mode)     kd_gzdopen(fd, mode)
+#  define bam_close(fp)           kd_gzclose(fp)
+#  define bam_read(fp, buf, size) kd_gzread(fp, buf, size)
 #endif /* USE_VERBOSE_ZLIB_WRAPPERS */
 
 typedef struct {
@@ -112,9 +113,9 @@ extern "C" {
 	int bam_read1(bamFile fp, bam1_t *b);
 	uint8_t *bam_aux_get(const bam1_t *b, const char tag[2]);
 #ifdef USE_VERBOSE_ZLIB_WRAPPERS
-	gzFile bamlite_gzopen(const char *fn, const char *mode);
-	int bamlite_gzread(gzFile file, void *ptr, unsigned int len);
-	int bamlite_gzclose(gzFile file);
+	kd_gz_t *bamlite_gzopen(const char *fn, const char *mode);
+	int bamlite_gzread(kd_gz_t *file, void *ptr, unsigned int len);
+	int bamlite_gzclose(kd_gz_t *file);
 #endif /* USE_VERBOSE_ZLIB_WRAPPERS */
 
 #ifdef __cplusplus

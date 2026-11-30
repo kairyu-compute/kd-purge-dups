@@ -19,10 +19,11 @@
 #include <zlib.h>
 
 #include "sdict.h"
+#include "kd_gzio.h"
 #include "kseq.h"
 #include "kvec.h"
 
-KSEQ_INIT(gzFile, gzread, gzseek)
+KSEQ_INIT(kd_gz_t*, kd_gzread, kd_gzseek)
 
 enum dup_type {JUNK, HIGH, HAPLOTIG, PRIMARY, REPEAT, OVLP, UNKNOWN, UNDEF};
 char *dup_type_s[] = {"JUNK", "HIGHCOV", "HAPLOTIG", "PRIMARY", "REPEAT", "OVLP", "UNKNOWN"};
@@ -112,15 +113,15 @@ int dup_idx(dup_v dups, uint64_t *idx)
 int col_dups(char *fn, sdict_t *sn, dup_v *dups)
 {
 	kstream_t *ks;
-	gzFile fp;
-	fp = fn && strcmp(fn, "-")? gzopen(fn, "r") : gzdopen(fileno(stdin), "r");
+	kd_gz_t *fp;
+	fp = fn && strcmp(fn, "-")? kd_gzopen(fn, "r") : kd_gzdopen(fileno(stdin), "r");
 	if (fp == 0) return 0;
 	ks = ks_init(fp);
 	dup_s d;
 	kstring_t buf = {0, 0, 0};
 	int dret;
 	char *name = 0;
-	uint32_t rid;	
+	uint32_t rid = 0;	
 	dup_t t;
 	while (ks_getuntil(ks, KS_SEP_LINE, &buf, &dret) >= 0) {
 		parse_dup(buf.s, buf.l, &d);
@@ -138,8 +139,14 @@ int col_dups(char *fn, sdict_t *sn, dup_v *dups)
 		t = (dup_t) {rid, d.s, d.e, which_tp(d.tp)};
 		kv_push(dup_t, *dups, t);	
 	}
-	t = (dup_t) {rid, 0, 0, -1}; // add an end to the final contig
-	kv_push(dup_t, *dups, t);	
+	if (name) {
+		free(name);
+		t = (dup_t) {rid, 0, 0, -1}; // add an end to the final contig
+		kv_push(dup_t, *dups, t);
+	}
+	free(buf.s);
+	ks_destroy(ks);
+	kd_gzclose(fp);
 	return 0;
 }
 
@@ -238,13 +245,13 @@ int get_seqs_core(char *name, char *s, uint32_t l, dup_t  *dp, size_t n, uint32_
 	if (poi > ml && (float) poi / l > mlp) {
 		if (split) {
 			for ( i = 0; i < poilist.n; ++i ) 
-				fprintf(pp, ">%s_%u\n%s\n", name, i + 1, seq + poilist.a[i]);
+				fprintf(pp, ">%s_%zu\n%s\n", name, i + 1, seq + poilist.a[i]);
 			
 			for ( i = 0; i < happoilist.n; ++i ) 
 				if (ahp) 
-					fprintf(hp, ">hap_%s_%u %s\n%s\n", name, i + 1, dup_type_s[tp], hapseq + happoilist.a[i]);
+					fprintf(hp, ">hap_%s_%zu %s\n%s\n", name, i + 1, dup_type_s[tp], hapseq + happoilist.a[i]);
 				else 
-					fprintf(hp, ">%s_%u %s\n%s\n", name, i + 1, dup_type_s[tp], hapseq + happoilist.a[i]);
+					fprintf(hp, ">%s_%zu %s\n%s\n", name, i + 1, dup_type_s[tp], hapseq + happoilist.a[i]);
 		
 		} else {
 			fprintf(pp, ">%s\n%s\n", name, seq);
@@ -296,10 +303,10 @@ int get_seqs(opt_t *opts, dup_v dups, uint64_t *idx, sdict_t *sn)
 	uint32_t gs4dup = opts->gs4dup;
 	int skipm = opts->skipm;	
 	int split = opts->split;	
-	gzFile fp;
+	kd_gz_t *fp;
 	kseq_t *seq;
 	/*fp = gzdopen(fileno(stdin), "r");*/
-	fp = fafn && strcmp(fafn, "-")? gzopen(fafn, "r") : gzdopen(fileno(stdin), "r");
+	fp = fafn && strcmp(fafn, "-")? kd_gzopen(fafn, "r") : kd_gzdopen(fileno(stdin), "r");
 	seq = kseq_init(fp);
 	uint32_t sid;
 	dup_t *dp = dups.a;
@@ -323,7 +330,7 @@ int get_seqs(opt_t *opts, dup_v dups, uint64_t *idx, sdict_t *sn)
 	} 
  	//add some basic statistics maybe 		
 	kseq_destroy(seq);
-	gzclose(fp);
+	kd_gzclose(fp);
 	free(hap_fn); free(pur_fn);
 	fclose(hap_fp);
 	fclose(purged_fp);

@@ -2,16 +2,17 @@
 #include <stdio.h>
 #include <string.h>
 #include "paf.h"
+#include "kd_gzio.h"
 
 #include "kseq.h"
-KSTREAM_INIT(gzFile, gzread, gzseek, 0x10000)
+KSTREAM_INIT(kd_gz_t*, kd_gzread, kd_gzseek, 0x10000)
 
 paf_file_t *paf_open(const char *fn)
 {
 	kstream_t *ks;
-	gzFile fp;
+	kd_gz_t *fp;
 	paf_file_t *pf;
-	fp = fn && strcmp(fn, "-")? gzopen(fn, "r") : gzdopen(fileno(stdin), "r");
+	fp = fn && strcmp(fn, "-")? kd_gzopen(fn, "r") : kd_gzdopen(fileno(stdin), "r");
 	if (fp == 0) return 0;
 	ks = ks_init(fp);
 	pf = (paf_file_t*)calloc(1, sizeof(paf_file_t));
@@ -25,7 +26,7 @@ int paf_close(paf_file_t *pf)
 	if (pf == 0) return 0;
 	free(pf->buf.s);
 	ks = (kstream_t*)pf->fp;
-	gzclose(ks->f);
+	kd_gzclose(ks->f);
 	ks_destroy(ks);
 	free(pf);
 	return 0;
